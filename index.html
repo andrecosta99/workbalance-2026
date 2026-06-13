@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WorkBalance</title>
+<style>
+  :root{
+    --bg:#0f1115; --panel:#171a21; --panel2:#1e222b; --border:#2a2f3a;
+    --text:#e8eaed; --muted:#9aa3b2; --accent:#5b8cff; --accent2:#34d399;
+    --warn:#fbbf24; --danger:#f87171; --radius:10px;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    background:var(--bg); color:var(--text); min-height:100vh;
+  }
+  .hidden{display:none !important;}
+
+  /* ONBOARDING */
+  #onboarding{
+    max-width:560px; margin:0 auto; padding:40px 20px;
+  }
+  #onboarding h1{font-size:28px; margin-bottom:6px;}
+  #onboarding p.sub{color:var(--muted); margin-bottom:24px;}
+  .field{margin-bottom:16px;}
+  .field label{display:block; font-size:13px; color:var(--muted); margin-bottom:6px;}
+  .field input, .field select{
+    width:100%; padding:10px 12px; background:var(--panel2); border:1px solid var(--border);
+    border-radius:var(--radius); color:var(--text); font-size:14px;
+  }
+  .checks{display:flex; flex-wrap:wrap; gap:8px;}
+  .chk{
+    border:1px solid var(--border); border-radius:999px; padding:6px 12px; font-size:13px;
+    cursor:pointer; color:var(--muted); background:var(--panel2); user-select:none;
+  }
+  .chk.active{border-color:var(--accent); color:var(--accent); background:rgba(91,140,255,0.1);}
+  .btn{
+    background:var(--accent); color:#fff; border:none; padding:12px 20px; border-radius:var(--radius);
+    font-size:14px; font-weight:600; cursor:pointer;
+  }
+  .btn.secondary{background:var(--panel2); border:1px solid var(--border); color:var(--text);}
+  .btn.small{padding:6px 12px; font-size:12px;}
+  .btn.danger{background:var(--danger);}
+
+  /* APP LAYOUT */
+  #app{display:flex; min-height:100vh;}
+  nav{
+    width:200px; background:var(--panel); border-right:1px solid var(--border);
+    padding:20px 12px; flex-shrink:0;
+  }
+  nav .brand{font-weight:700; font-size:18px; padding:0 8px 20px; }
+  nav .brand small{display:block; color:var(--muted); font-size:11px; font-weight:400; margin-top:2px;}
+  nav button{
+    display:block; width:100%; text-align:left; background:none; border:none; color:var(--muted);
+    padding:10px 12px; border-radius:var(--radius); cursor:pointer; font-size:14px; margin-bottom:2px;
+  }
+  nav button.active{background:var(--panel2); color:var(--text); font-weight:600;}
+  nav button:hover{color:var(--text);}
+  nav .reset-link{margin-top:30px; font-size:12px; color:var(--danger); cursor:pointer; padding:10px 12px;}
+
+  main{flex:1; padding:28px 32px; max-width:980px;}
+  .page{display:none;}
+  .page.active{display:block;}
+
+  h2{font-size:22px; margin-bottom:4px;}
+  .lead{color:var(--muted); font-size:14px; margin-bottom:20px;}
+  .positioning{color:var(--accent); font-weight:600; font-size:14px; margin-bottom:20px;}
+
+  .grid{display:grid; gap:16px;}
+  .grid-2{grid-template-columns:repeat(auto-fit, minmax(260px,1fr));}
+  .grid-3{grid-template-columns:repeat(auto-fit, minmax(180px,1fr));}
+
+  .card{
+    background:var(--panel); border:1px solid var(--border); border-radius:var(--radius); padding:18px;
+  }
+  .card h3{font-size:14px; margin-bottom:12px; color:var(--text);}
+  .card .small{font-size:12px; color:var(--muted);}
+
+  .energy-options, .mood-options{display:flex; gap:8px; margin-top:8px;}
+  .energy-options .opt, .mood-options .opt{
+    flex:1; text-align:center; padding:10px 6px; border:1px solid var(--border); border-radius:var(--radius);
+    cursor:pointer; font-size:13px; color:var(--muted); background:var(--panel2);
+  }
+  .energy-options .opt.active, .mood-options .opt.active{
+    border-color:var(--accent); color:var(--text); background:rgba(91,140,255,0.12);
+  }
+
+  .task-row{
+    display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid var(--border);
+  }
+  .task-row:last-child{border-bottom:none;}
+  .task-row.done .task-title{text-decoration:line-through; color:var(--muted);}
+  .task-row input[type=checkbox]{width:18px; height:18px; flex-shrink:0; accent-color:var(--accent2);}
+  .task-title{flex:1; font-size:14px;}
+  .badge{
+    font-size:11px; padding:2px 8px; border-radius:999px; font-weight:600; flex-shrink:0;
+  }
+  .badge.baixa{background:rgba(52,211,153,0.15); color:var(--accent2);}
+  .badge.media{background:rgba(251,191,36,0.15); color:var(--warn);}
+  .badge.alta{background:rgba(248,113,113,0.15); color:var(--danger);}
+  .badge.bom{background:rgba(52,211,153,0.15); color:var(--accent2);}
+  .badge.atencao{background:rgba(251,191,36,0.15); color:var(--warn);}
+  .badge.drenador{background:rgba(248,113,113,0.15); color:var(--danger);}
+
+  .alert{
+    padding:10px 14px; border-radius:var(--radius); font-size:13px; margin-bottom:14px;
+    border:1px solid var(--border);
+  }
+  .alert.warn{background:rgba(251,191,36,0.08); border-color:rgba(251,191,36,0.3); color:var(--warn);}
+  .alert.danger{background:rgba(248,113,113,0.08); border-color:rgba(248,113,113,0.3); color:var(--danger);}
+  .alert.ok{background:rgba(52,211,153,0.08); border-color:rgba(52,211,153,0.3); color:var(--accent2);}
+
+  .inline-form{display:flex; gap:8px; margin-top:12px; flex-wrap:wrap;}
+  .inline-form input, .inline-form select{
+    background:var(--panel2); border:1px solid var(--border); border-radius:var(--radius);
+    color:var(--text); padding:8px 10px; font-size:13px;
+  }
+  .inline-form input[type=text]{flex:1; min-width:120px;}
+
+  .rule-row{
+    display:flex; justify-content:space-between; align-items:center; padding:10px 0;
+    border-bottom:1px solid var(--border); font-size:14px;
+  }
+  .rule-row:last-child{border-bottom:none;}
+  .rule-row .small{color:var(--muted); display:block; margin-top:2px;}
+
+  .block-row{
+    display:flex; align-items:center; gap:12px; padding:10px 0; border-bottom:1px solid var(--border); font-size:14px;
+  }
+  .block-row:last-child{border-bottom:none;}
+  .block-type{
+    font-size:11px; padding:3px 10px; border-radius:999px; background:var(--panel2); color:var(--muted); flex-shrink:0;
+  }
+  .block-time{color:var(--muted); font-size:13px; width:110px; flex-shrink:0;}
+
+  .stat{
+    text-align:center;
+  }
+  .stat .num{font-size:26px; font-weight:700;}
+  .stat .label{font-size:12px; color:var(--muted); margin-top:4px;}
+
+  textarea{
+    width:100%; background:var(--panel2); border:1px solid var(--border); border-radius:var(--radius);
+    color:var(--text); padding:10px; font-size:14px; min-height:70px; resize:vertical; font-family:inherit;
+  }
+
+  .reco-list{display:flex; flex-direction:column; gap:6px; margin-top:10px;}
+  .reco-item{
+    padding:10px 14px; border-radius:var(--radius); background:var(--panel2); border:1px solid var(--border);
+    font-size:13px;
+  }
+  .reco-item.selected{border-color:var(--accent2); background:rgba(52,211,153,0.08);}
+
+  .top-flex{display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px; margin-bottom:8px;}
+
+  .remove-btn{background:none; border:none; color:var(--muted); cursor:pointer; font-size:16px; flex-shrink:0;}
+  .remove-btn:hover{color:var(--danger);}
+
+  @media(max-width:768px){
+    #app{flex-direction:column;}
+    nav{width:100%; display:flex; overflow-x:auto; padding:10px; gap:4px; border-right:none; border-bottom:1px solid var(--border);}
+    nav .brand{display:none;}
+    nav button{white-space:nowrap; margin-bottom:0;}
+    nav .reset-link{display:none;}
+    main{padding:18px;}
+  }
+</style>
+</head>
+<body>
+
+<!-- ONBOARDING -->
+<div id="onboarding">
+  <h1>WorkBalance</h1>
+  <p class="sub">Mais controlo. Menos desgaste.</p>
+
+  <div class="field">
+    <label>Como te chamas?</label>
+    <input type="text" id="ob-name" placeholder="O teu nome">
+  </div>
+
+  <div class="field">
+    <label>Tipo de freelancer</label>
+    <select id="ob-type">
+      <option>Designer</option>
+      <option>Developer</option>
+      <option>Copywriter</option>
+      <option>Marketer</option>
+      <option>Consultor</option>
+      <option>Outro</option>
+    </select>
+  </div>
+
+  <div class="field">
+    <label>Número de clientes ativos</label>
+    <input type="number" id="ob-clients" min="0" value="3">
+  </div>
+
+  <div class="field">
+    <label>Horário de trabalho desejado</label>
+    <div class="inline-form" style="margin-top:0;">
+      <input type="time" id="ob-start" value="09:00">
+      <input type="time" id="ob-end" value="18:00">
+    </div>
+  </div>
+
+  <div class="field">
+    <label>Principais fontes de interrupção</label>
+    <div class="checks" id="ob-interruptions">
+      <div class="chk" data-val="WhatsApp">WhatsApp</div>
+      <div class="chk" data-val="Email">Email</div>
+      <div class="chk" data-val="Chamadas">Chamadas</div>
+      <div class="chk" data-val="Slack/Teams">Slack/Teams</div>
+      <div class="chk" data-val="Revisões de clientes">Revisões de clientes</div>
+      <div class="chk" data-val="Urgências">Urgências</div>
+    </div>
+  </div>
+
+  <div class="field">
+    <label>Principal objetivo</label>
+    <select id="ob-goal">
+      <option>Mais foco</option>
+      <option>Menos trabalho fora de horas</option>
+      <option>Controlar energia</option>
+      <option>Melhorar rendimento</option>
+      <option>Evitar burnout</option>
+    </select>
+  </div>
+
+  <button class="btn" onclick="finishOnboarding()">Começar</button>
+</div>
+
+<!-- APP -->
+<div id="app" class="hidden">
+  <nav>
+    <div class="brand">WorkBalance<small>Mais controlo. Menos desgaste.</small></div>
+    <button data-page="hoje" class="active" onclick="goTo('hoje')">Hoje</button>
+    <button data-page="blocos" onclick="goTo('blocos')">Blocos</button>
+    <button data-page="clientes" onclick="goTo('clientes')">Clientes</button>
+    <button data-page="limites" onclick="goTo('limites')">Limites</button>
+    <button data-page="fecho" onclick="goTo('fecho')">Fecho do Dia</button>
+    <button data-page="semana" onclick="goTo('semana')">Semana</button>
+    <div class="reset-link" onclick="resetData()">Repor dados</div>
+  </nav>
+
+  <main>
+
+    <!-- HOJE -->
+    <div class="page active" id="page-hoje">
+      <h2 id="greeting">Olá!</h2>
+      <p class="positioning">Mais controlo. Menos desgaste.</p>
+      <p class="lead" id="today-date"></p>
+
+      <div id="overload-alert"></div>
+
+      <div class="grid grid-2" style="margin-bottom:16px;">
+        <div class="card">
+          <h3>Nível de energia atual</h3>
+          <div class="energy-options" id="energy-select">
+            <div class="opt" data-val="baixa">Baixa</div>
+            <div class="opt" data-val="media">Média</div>
+            <div class="opt" data-val="alta">Alta</div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Mood check-in</h3>
+          <div class="mood-options" id="mood-select">
+            <div class="opt" data-val="🙂">🙂</div>
+            <div class="opt" data-val="😐">😐</div>
+            <div class="opt" data-val="😣">😣</div>
+            <div class="opt" data-val="🔥">🔥</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:16px;">
+        <div class="top-flex">
+          <h3>Tarefas de hoje (máx. 7)</h3>
+          <span class="small" id="task-count"></span>
+        </div>
+        <div id="task-list"></div>
+        <div class="inline-form">
+          <input type="text" id="new-task-title" placeholder="Nova tarefa...">
+          <select id="new-task-load">
+            <option value="baixa">Carga baixa</option>
+            <option value="media">Carga média</option>
+            <option value="alta">Carga alta</option>
+          </select>
+          <button class="btn small" onclick="addTask()">Adicionar</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Sugestão para o teu nível de energia</h3>
+        <p class="small" id="energy-suggestion">Define o teu nível de energia para receberes uma sugestão.</p>
+      </div>
+    </div>
+
+    <!-- BLOCOS -->
+    <div class="page" id="page-blocos">
+      <h2>Time Blocking</h2>
+      <p class="lead">Organiza o teu dia em blocos com propósito definido.</p>
+
+      <div class="card">
+        <h3>Novo bloco</h3>
+        <div class="inline-form">
+          <input type="text" id="block-title" placeholder="Título do bloco">
+          <input type="time" id="block-start">
+          <input type="time" id="block-end">
+          <select id="block-type">
+            <option value="foco">Foco profundo</option>
+            <option value="comunicacao">Comunicação</option>
+            <option value="pausa">Pausa</option>
+            <option value="admin">Administração</option>
+            <option value="cliente">Cliente</option>
+          </select>
+          <input type="text" id="block-client" placeholder="Cliente (opcional)">
+          <button class="btn small" onclick="addBlock()">Adicionar bloco</button>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px;">
+        <h3>Blocos de hoje</h3>
+        <div id="block-list"></div>
+      </div>
+    </div>
+
+    <!-- CLIENTES -->
+    <div class="page" id="page-clientes">
+      <h2>Radar de Clientes</h2>
+      <p class="lead">Identifica que clientes drenam mais energia do que valem.</p>
+
+      <div class="card">
+        <h3>Adicionar cliente</h3>
+        <div class="inline-form">
+          <input type="text" id="cli-name" placeholder="Nome do cliente">
+          <input type="number" id="cli-revenue" placeholder="Receita estimada (€)">
+          <input type="number" id="cli-hours" placeholder="Horas/semana">
+          <input type="number" id="cli-revisions" placeholder="Nº revisões">
+          <input type="number" id="cli-afterhours" placeholder="Msgs fora de horas">
+          <select id="cli-stress">
+            <option value="baixo">Stress baixo</option>
+            <option value="medio">Stress médio</option>
+            <option value="alto">Stress alto</option>
+          </select>
+          <button class="btn small" onclick="addClient()">Adicionar</button>
+        </div>
+      </div>
+
+      <div class="grid grid-2" style="margin-top:16px;" id="client-list"></div>
+    </div>
+
+    <!-- LIMITES -->
+    <div class="page" id="page-limites">
+      <h2>Regras Pessoais / Limites</h2>
+      <p class="lead">As tuas fronteiras com clientes e contigo próprio.</p>
+
+      <div class="card">
+        <h3>Adicionar regra</h3>
+        <div class="inline-form">
+          <input type="text" id="rule-text" placeholder="Ex: Sem chamadas depois das 17h">
+          <button class="btn small" onclick="addRule()">Adicionar</button>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px;">
+        <h3>As tuas regras</h3>
+        <div id="rule-list"></div>
+      </div>
+    </div>
+
+    <!-- FECHO DO DIA -->
+    <div class="page" id="page-fecho">
+      <h2>Fecho do Dia</h2>
+      <p class="lead">Um ritual curto para encerrares com clareza.</p>
+
+      <div class="card grid grid-2">
+        <div class="field">
+          <label>Horas trabalhadas</label>
+          <input type="number" id="close-hours" step="0.5" placeholder="ex: 6.5">
+        </div>
+        <div class="field">
+          <label>Energia restante</label>
+          <select id="close-energy">
+            <option value="baixa">Baixa</option>
+            <option value="media">Média</option>
+            <option value="alta">Alta</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Tarefas concluídas</label>
+          <input type="number" id="close-done" placeholder="número">
+        </div>
+        <div class="field">
+          <label>Tarefas arrastadas</label>
+          <input type="number" id="close-dragged" placeholder="número">
+        </div>
+        <div class="field">
+          <label>Trabalhaste fora do horário?</label>
+          <select id="close-afterhours">
+            <option value="nao">Não</option>
+            <option value="sim">Sim</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px;">
+        <label style="display:block; margin-bottom:8px; font-size:13px; color:var(--muted);">O que drenou mais energia hoje?</label>
+        <textarea id="close-note" placeholder="Escreve aqui..."></textarea>
+        <button class="btn" style="margin-top:12px;" onclick="closeDay()">Fechar o dia</button>
+      </div>
+
+      <div class="card hidden" id="close-result" style="margin-top:16px;">
+        <h3>Recomendação para amanhã</h3>
+        <p id="close-recommendation" style="font-size:15px; margin-top:8px;"></p>
+      </div>
+    </div>
+
+    <!-- SEMANA -->
+    <div class="page" id="page-semana">
+      <h2>Visão Semanal</h2>
+      <p class="lead">Resumo da tua semana até agora.</p>
+
+      <div class="grid grid-3" style="margin-bottom:16px;">
+        <div class="card stat">
+          <div class="num" id="w-hours">0h</div>
+          <div class="label">Horas planeadas (blocos)</div>
+        </div>
+        <div class="card stat">
+          <div class="num" id="w-tasks">0</div>
+          <div class="label">Tarefas concluídas</div>
+        </div>
+        <div class="card stat">
+          <div class="num" id="w-energy">-</div>
+          <div class="label">Energia média (fechos)</div>
+        </div>
+        <div class="card stat">
+          <div class="num" id="w-revenue">€0</div>
+          <div class="label">Receita estimada (clientes)</div>
+        </div>
+      </div>
+
+      <div id="week-alert"></div>
+
+      <div class="card">
+        <h3>Histórico de fechos do dia</h3>
+        <div id="week-history" class="small"></div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+/* ============ DADOS / ESTADO ============ */
+const STORAGE_KEY = 'workbalance_data';
+
+function todayStr(){
+  return new Date().toISOString().split('T')[0];
+}
+
+function defaultData(){
+  return {
+    profile: null,
+    days: {}, // keyed by date string
+    blocksToday: [],
+    clients: [
+      {id:1, name:'Cliente A', revenue:1200, hours:8, revisions:2, afterHours:1, stress:'baixo'},
+      {id:2, name:'Cliente B', revenue:300, hours:10, revisions:6, afterHours:5, stress:'alto'}
+    ],
+    rules: [
+      'Sem chamadas depois das 17h',
+      'Sem respostas ao fim de semana',
+      'Máximo 3 clientes ativos',
+      '1 dia off por semana',
+      'Pausa obrigatória depois de 90 minutos de foco'
+    ],
+    closures: [] // {date, hours, energy, done, dragged, afterHours, note, reco}
+  };
+}
+
+function ensureToday(data){
+  const t = todayStr();
+  if(!data.days[t]){
+    data.days[t] = {
+      energy: null,
+      mood: null,
+      tasks: [
+        {id:Date.now()+1, title:'Responder emails importantes', load:'media', done:false},
+        {id:Date.now()+2, title:'Trabalhar no projeto principal', load:'alta', done:false},
+        {id:Date.now()+3, title:'Pausa para almoço', load:'baixa', done:false}
+      ],
+      blocks: [
+        {id:Date.now()+10, title:'Foco profundo - Projeto', start:'09:00', end:'11:00', type:'foco', client:''},
+        {id:Date.now()+11, title:'Emails e mensagens', start:'11:00', end:'11:30', type:'comunicacao', client:''}
+      ]
+    };
+  }
+  return data.days[t];
+}
+
+let data = load();
+
+function load(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw) return JSON.parse(raw);
+  }catch(e){}
+  return defaultData();
+}
+
+function save(){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+}
+
+function resetData(){
+  if(confirm('Tens a certeza que queres repor todos os dados? Esta ação não pode ser revertida.')){
+    localStorage.removeItem(STORAGE_KEY);
+    location.reload();
+  }
+}
+
+/* ============ INIT ============ */
+window.onload = function(){
+  if(data.profile){
+    showApp();
+  } else {
+    document.getElementById('onboarding').classList.remove('hidden');
+  }
+
+  // checkbox interruptions
+  document.querySelectorAll('#ob-interruptions .chk').forEach(el=>{
+    el.onclick = ()=> el.classList.toggle('active');
+  });
+};
+
+function finishOnboarding(){
+  const name = document.getElementById('ob-name').value.trim() || 'Freelancer';
+  const type = document.getElementById('ob-type').value;
+  const clients = document.getElementById('ob-clients').value;
+  const start = document.getElementById('ob-start').value;
+  const end = document.getElementById('ob-end').value;
+  const goal = document.getElementById('ob-goal').value;
+  const interruptions = Array.from(document.querySelectorAll('#ob-interruptions .chk.active')).map(e=>e.dataset.val);
+
+  data.profile = {name, type, clients, start, end, goal, interruptions};
+  save();
+
+  document.getElementById('onboarding').classList.add('hidden');
+  showApp();
+}
+
+function showApp(){
+  document.getElementById('app').classList.remove('hidden');
+  ensureToday(data);
+  save();
+  renderAll();
+}
+
+/* ============ NAVEGAÇÃO ============ */
+function goTo(page){
+  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+  document.querySelector(`nav button[data-page="${page}"]`).classList.add('active');
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  if(page==='semana') renderWeek();
+}
+
+/* ============ RENDER GERAL ============ */
+function renderAll(){
+  renderHoje();
+  renderBlocos();
+  renderClientes();
+  renderLimites();
+}
+
+/* ============ HOJE ============ */
+function renderHoje(){
+  const today = ensureToday(data);
+  document.getElementById('greeting').textContent = `Olá, ${data.profile.name}!`;
+  document.getElementById('today-date').textContent = new Date().toLocaleDateString('pt-PT', {weekday:'long', year:'numeric', month:'long', day:'numeric'});
+
+  // energy
+  document.querySelectorAll('#energy-select .opt').forEach(el=>{
+    el.classList.toggle('active', el.dataset.val === today.energy);
+    el.onclick = ()=>{ today.energy = el.dataset.val; save(); renderHoje(); };
+  });
+
+  // mood
+  document.querySelectorAll('#mood-select .opt').forEach(el=>{
+    el.classList.toggle('active', el.dataset.val === today.mood);
+    el.onclick = ()=>{ today.mood = el.dataset.val; save(); renderHoje(); };
+  });
+
+  // tasks
+  const list = document.getElementById('task-list');
+  list.innerHTML = '';
+  today.tasks.forEach(t=>{
+    const row = document.createElement('div');
+    row.className = 'task-row' + (t.done ? ' done':'');
+    row.innerHTML = `
+      <input type="checkbox" ${t.done?'checked':''} onchange="toggleTask(${t.id})">
+      <span class="task-title">${escapeHtml(t.title)}</span>
+      <span class="badge ${t.load}">${loadLabel(t.load)}</span>
+      <button class="remove-btn" onclick="removeTask(${t.id})">✕</button>
+    `;
+    list.appendChild(row);
+  });
+
+  const total = today.tasks.length;
+  document.getElementById('task-count').textContent = `${total}/7 tarefas`;
+
+  // overload alert
+  const alertBox = document.getElementById('overload-alert');
+  const highLoadCount = today.tasks.filter(t=>!t.done && t.load==='alta').length;
+  if(total > 7){
+    alertBox.innerHTML = `<div class="alert danger">⚠ Tens mais de 7 tarefas hoje. Considera adiar ou delegar algumas para proteger o teu foco.</div>`;
+  } else if(highLoadCount >= 3 && today.energy === 'baixa'){
+    alertBox.innerHTML = `<div class="alert danger">⚠ Tens vários itens de carga alta e energia baixa. Risco elevado de sobrecarga hoje.</div>`;
+  } else if(highLoadCount >= 3){
+    alertBox.innerHTML = `<div class="alert warn">⚠ Muitas tarefas de carga alta hoje. Tenta intercalar com pausas.</div>`;
+  } else {
+    alertBox.innerHTML = '';
+  }
+
+  // energy suggestion
+  const sug = document.getElementById('energy-suggestion');
+  if(!today.energy){
+    sug.textContent = 'Define o teu nível de energia para receberes uma sugestão.';
+  } else if(today.energy === 'baixa'){
+    sug.textContent = 'Energia baixa: prioriza tarefas de carga baixa (admin, organização, emails simples). Evita iniciar trabalho de foco profundo agora.';
+  } else if(today.energy === 'media'){
+    sug.textContent = 'Energia média: bom momento para tarefas de carga média — comunicação, revisões, planeamento.';
+  } else {
+    sug.textContent = 'Energia alta: aproveita para tarefas de carga alta — trabalho de foco profundo e projetos complexos.';
+  }
+}
+
+function loadLabel(l){
+  return {baixa:'Carga baixa', media:'Carga média', alta:'Carga alta'}[l] || l;
+}
+
+function toggleTask(id){
+  const today = ensureToday(data);
+  const t = today.tasks.find(x=>x.id===id);
+  if(t) t.done = !t.done;
+  save(); renderHoje();
+}
+
+function removeTask(id){
+  const today = ensureToday(data);
+  today.tasks = today.tasks.filter(x=>x.id!==id);
+  save(); renderHoje();
+}
+
+function addTask(){
+  const title = document.getElementById('new-task-title').value.trim();
+  if(!title) return;
+  const load = document.getElementById('new-task-load').value;
+  const today = ensureToday(data);
+  today.tasks.push({id:Date.now(), title, load, done:false});
+  document.getElementById('new-task-title').value = '';
+  save(); renderHoje();
+}
+
+/* ============ BLOCOS ============ */
+function renderBlocos(){
+  const today = ensureToday(data);
+  const list = document.getElementById('block-list');
+  list.innerHTML = '';
+  const sorted = [...today.blocks].sort((a,b)=> a.start.localeCompare(b.start));
+  if(sorted.length===0){
+    list.innerHTML = '<p class="small">Ainda não tens blocos definidos para hoje.</p>';
+    return;
+  }
+  sorted.forEach(b=>{
+    const row = document.createElement('div');
+    row.className = 'block-row';
+    row.innerHTML = `
+      <span class="block-time">${b.start} - ${b.end}</span>
+      <span class="block-type">${blockTypeLabel(b.type)}</span>
+      <span style="flex:1;">${escapeHtml(b.title)}${b.client ? ' · '+escapeHtml(b.client) : ''}</span>
+      <button class="remove-btn" onclick="removeBlock(${b.id})">✕</button>
+    `;
+    list.appendChild(row);
+  });
+}
+
+function blockTypeLabel(t){
+  return {foco:'Foco profundo', comunicacao:'Comunicação', pausa:'Pausa', admin:'Administração', cliente:'Cliente'}[t] || t;
+}
+
+function addBlock(){
+  const title = document.getElementById('block-title').value.trim();
+  const start = document.getElementById('block-start').value;
+  const end = document.getElementById('block-end').value;
+  const type = document.getElementById('block-type').value;
+  const client = document.getElementById('block-client').value.trim();
+  if(!title || !start || !end){ alert('Preenche título, hora de início e hora de fim.'); return; }
+
+  const today = ensureToday(data);
+  today.blocks.push({id:Date.now(), title, start, end, type, client});
+  document.getElementById('block-title').value = '';
+  document.getElementById('block-client').value = '';
+  save(); renderBlocos();
+}
+
+function removeBlock(id){
+  const today = ensureToday(data);
+  today.blocks = today.blocks.filter(b=>b.id!==id);
+  save(); renderBlocos();
+}
+
+/* ============ CLIENTES ============ */
+function renderClientes(){
+  const list = document.getElementById('client-list');
+  list.innerHTML = '';
+  data.clients.forEach(c=>{
+    const status = clientStatus(c);
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML = `
+      <div class="top-flex">
+        <h3>${escapeHtml(c.name)}</h3>
+        <span class="badge ${status.cls}">${status.label}</span>
+      </div>
+      <p class="small">Receita estimada: €${c.revenue}/mês</p>
+      <p class="small">Horas/semana: ${c.hours}h</p>
+      <p class="small">Revisões: ${c.revisions} · Mensagens fora de horas: ${c.afterHours}</p>
+      <p class="small">Stress: ${stressLabel(c.stress)}</p>
+      <button class="remove-btn" style="margin-top:8px;" onclick="removeClient(${c.id})">Remover ✕</button>
+    `;
+    list.appendChild(card);
+  });
+  if(data.clients.length===0){
+    list.innerHTML = '<p class="small">Sem clientes adicionados.</p>';
+  }
+}
+
+function stressLabel(s){
+  return {baixo:'Baixo', medio:'Médio', alto:'Alto'}[s] || s;
+}
+
+function clientStatus(c){
+  // pontuação simples de risco
+  let score = 0;
+  if(c.revisions >= 5) score += 1;
+  if(c.afterHours >= 3) score += 1;
+  if(c.hours >= 10) score += 1;
+  if(c.stress === 'alto') score += 1;
+  if(c.revenue < 500) score += 1;
+
+  const revenuePerHour = c.hours > 0 ? c.revenue / c.hours : 0;
+
+  if(score >= 3 || (score >= 2 && revenuePerHour < 20)){
+    return {cls:'drenador', label:'Drenador'};
+  } else if(score >= 1){
+    return {cls:'atencao', label:'Atenção'};
+  } else {
+    return {cls:'bom', label:'Bom cliente'};
+  }
+}
+
+function addClient(){
+  const name = document.getElementById('cli-name').value.trim();
+  const revenue = parseFloat(document.getElementById('cli-revenue').value) || 0;
+  const hours = parseFloat(document.getElementById('cli-hours').value) || 0;
+  const revisions = parseInt(document.getElementById('cli-revisions').value) || 0;
+  const afterHours = parseInt(document.getElementById('cli-afterhours').value) || 0;
+  const stress = document.getElementById('cli-stress').value;
+
+  if(!name){ alert('Indica o nome do cliente.'); return; }
+
+  data.clients.push({id:Date.now(), name, revenue, hours, revisions, afterHours, stress});
+
+  ['cli-name','cli-revenue','cli-hours','cli-revisions','cli-afterhours'].forEach(id=>document.getElementById(id).value='');
+
+  save(); renderClientes();
+}
+
+function removeClient(id){
+  data.clients = data.clients.filter(c=>c.id!==id);
+  save(); renderClientes();
+}
+
+/* ============ LIMITES ============ */
+function renderLimites(){
+  const list = document.getElementById('rule-list');
+  list.innerHTML = '';
+  data.rules.forEach((r,i)=>{
+    const row = document.createElement('div');
+    row.className = 'rule-row';
+    row.innerHTML = `
+      <span>🔒 ${escapeHtml(r)}</span>
+      <button class="remove-btn" onclick="removeRule(${i})">✕</button>
+    `;
+    list.appendChild(row);
+  });
+  if(data.rules.length===0){
+    list.innerHTML = '<p class="small">Sem regras definidas ainda.</p>';
+  }
+}
+
+function addRule(){
+  const text = document.getElementById('rule-text').value.trim();
+  if(!text) return;
+  data.rules.push(text);
+  document.getElementById('rule-text').value = '';
+  save(); renderLimites();
+}
+
+function removeRule(i){
+  data.rules.splice(i,1);
+  save(); renderLimites();
+}
+
+/* ============ FECHO DO DIA ============ */
+function closeDay(){
+  const hours = parseFloat(document.getElementById('close-hours').value) || 0;
+  const energy = document.getElementById('close-energy').value;
+  const done = parseInt(document.getElementById('close-done').value) || 0;
+  const dragged = parseInt(document.getElementById('close-dragged').value) || 0;
+  const afterHours = document.getElementById('close-afterhours').value;
+  const note = document.getElementById('close-note').value.trim();
+
+  let reco;
+  if(afterHours === 'sim' && energy === 'baixa'){
+    reco = 'Renegociar limites: estás a trabalhar fora de horas com energia esgotada. Define um limite claro com o(s) cliente(s) envolvido(s).';
+  } else if(energy === 'baixa' && dragged > 2){
+    reco = 'Reduzir carga: tens energia baixa e várias tarefas arrastadas. Amanhã, planeia menos tarefas e prioriza apenas o essencial.';
+  } else if(hours > 9){
+    reco = 'Agendar recuperação: trabalhaste muitas horas hoje. Reserva tempo de descanso real amanhã, mesmo que curto.';
+  } else if(energy === 'alta' && dragged === 0){
+    reco = 'Manter plano: o dia correu de forma equilibrada. Mantém a mesma estrutura para amanhã.';
+  } else {
+    reco = 'Proteger foco: reserva pelo menos um bloco de foco profundo sem interrupções amanhã.';
+  }
+
+  data.closures.push({date: todayStr(), hours, energy, done, dragged, afterHours, note, reco});
+  save();
+
+  document.getElementById('close-result').classList.remove('hidden');
+  document.getElementById('close-recommendation').textContent = reco;
+}
+
+/* ============ SEMANA ============ */
+function getWeekDates(){
+  const dates = [];
+  const now = new Date();
+  for(let i=6;i>=0;i--){
+    const d = new Date(now);
+    d.setDate(now.getDate()-i);
+    dates.push(d.toISOString().split('T')[0]);
+  }
+  return dates;
+}
+
+function renderWeek(){
+  const weekDates = getWeekDates();
+
+  // horas planeadas (blocos de hoje, já que apenas guardamos o dia atual)
+  const today = ensureToday(data);
+  const totalMinutes = today.blocks.reduce((acc,b)=>{
+    const [sh,sm] = b.start.split(':').map(Number);
+    const [eh,em] = b.end.split(':').map(Number);
+    return acc + ((eh*60+em) - (sh*60+sm));
+  },0);
+  document.getElementById('w-hours').textContent = (totalMinutes/60).toFixed(1)+'h';
+
+  // tarefas concluídas (hoje + fechos da semana)
+  const doneToday = today.tasks.filter(t=>t.done).length;
+  const closuresThisWeek = data.closures.filter(c=>weekDates.includes(c.date));
+  const doneFromClosures = closuresThisWeek.reduce((a,c)=>a+(c.done||0),0);
+  document.getElementById('w-tasks').textContent = doneToday + doneFromClosures;
+
+  // energia média
+  if(closuresThisWeek.length>0){
+    const map = {baixa:1, media:2, alta:3};
+    const avg = closuresThisWeek.reduce((a,c)=>a+(map[c.energy]||2),0)/closuresThisWeek.length;
+    document.getElementById('w-energy').textContent = avg < 1.7 ? 'Baixa' : avg < 2.4 ? 'Média' : 'Alta';
+  } else {
+    document.getElementById('w-energy').textContent = '-';
+  }
+
+  // receita estimada da semana (clientes)
+  const revenue = data.clients.reduce((a,c)=>a+(c.revenue||0),0);
+  document.getElementById('w-revenue').textContent = '€'+revenue;
+
+  // alertas
+  const alertBox = document.getElementById('week-alert');
+  const overloadDays = closuresThisWeek.filter(c=>c.hours>9).length;
+  const underloadDays = closuresThisWeek.filter(c=>c.hours<4).length;
+  if(overloadDays >= 2){
+    alertBox.innerHTML = `<div class="alert danger">⚠ Já tiveste ${overloadDays} dia(s) com mais de 9h de trabalho esta semana. Considera ajustar o ritmo.</div>`;
+  } else if(underloadDays >= 2 && closuresThisWeek.length>=2){
+    alertBox.innerHTML = `<div class="alert warn">ℹ Vários dias com pouca carga registada. Verifica se há rendimento suficiente para a semana.</div>`;
+  } else {
+    alertBox.innerHTML = `<div class="alert ok">A semana está dentro de um ritmo equilibrado até agora.</div>`;
+  }
+
+  // histórico de fechos
+  const hist = document.getElementById('week-history');
+  if(closuresThisWeek.length===0){
+    hist.innerHTML = '<p>Ainda sem registos de fecho do dia esta semana.</p>';
+  } else {
+    hist.innerHTML = closuresThisWeek.slice().reverse().map(c=>`
+      <div style="padding:8px 0; border-bottom:1px solid var(--border);">
+        <strong>${c.date}</strong> — ${c.hours}h trabalhadas · energia ${c.energy} · ${c.done} concluídas / ${c.dragged} arrastadas
+        ${c.note ? `<br><span style="color:var(--muted);">"${escapeHtml(c.note)}"</span>` : ''}
+      </div>
+    `).join('');
+  }
+}
+
+/* ============ UTIL ============ */
+function escapeHtml(str){
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+</script>
+</body>
+</html>
